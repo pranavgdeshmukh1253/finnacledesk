@@ -30,6 +30,7 @@ class GeminiAPIError(Exception):
 
 # Given: LangSmith records each call as an AI step, with its model, tokens and cost.
 # It reads the token counts from the "usage_metadata" in the dict you return.
+@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=1, max=4), reraise=True)
 @traceable(run_type="llm", name="gemini_call",
            metadata={"ls_provider": "google_genai", "ls_model_name": MODEL_NAME})
 def call_gemini(message_text: str, system_instruction: str) -> dict:
@@ -49,4 +50,45 @@ def call_gemini(message_text: str, system_instruction: str) -> dict:
       usage_metadata (prompt_token_count, candidates_token_count, total_token_count);
     - duration: the seconds the call took, including any retries.
     """
-    raise NotImplementedError("Module 1: fill in call_gemini()")
+    start_time = time.time()
+    
+    try:
+        # Create Gemini client with API key from environment
+        client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+        
+        # Build configuration with system instruction
+        config = types.GenerateContentConfig(system_instruction=system_instruction)
+        
+        # Call Gemini API
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=message_text,
+            config=config
+        )
+        
+        # Extract reply text (empty string if none)
+        reply = response.text if hasattr(response, 'text') else ""
+        
+        # Extract real token counts from response
+        input_tokens = response.usage_metadata.prompt_token_count
+        output_tokens = response.usage_metadata.candidates_token_count
+        total_tokens = response.usage_metadata.total_token_count
+        
+        # Calculate total duration including any retries
+        duration = time.time() - start_time
+        
+        # Return result dictionary
+        return {
+            "reply": reply,
+            "usage_metadata": {
+                "input_tokens": input_tokens,
+                "output_tokens": output_tokens,
+                "total_tokens": total_tokens
+            },
+            "duration": duration
+        }
+        
+    except Exception as e:
+        # After all retry attempts are exhausted, convert to GeminiAPIError
+        duration = time.time() - start_time
+        raise GeminiAPIError("Failed to connect to Gemini after 3 attempts") from e
