@@ -35,11 +35,11 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1.
+1. FinnacleDesk is a FinWorks employee service desk assistant and can manage HR, IT, and general workplace inquiries 
 2.
 3.
-4.
-5.
+4. then it retries for two more tries on an exponential time basis like 1 sec then 2 sec and lastly 4 sec if still no response then it sends back a message that it is unable to connect 
+5. only the Questions asked by the user goes to the model and the model has already been set some boundaries so it will only answer to the related Questions of FinnacleDesk
 6.
-7.
-8.
+7. cost of each answer can vary , in the chat FinnacleDesk mentions how many tokens have been utilized with time it took for the response
+8. we built a working chatbot that will help for related Queries using Gemini API key 
