@@ -8,7 +8,6 @@ so write the description for the model: what the tool returns, and in what forma
 import csv
 import json
 import logging
-from pathlib import Path
 from typing import Annotated
 
 from dotenv import load_dotenv
@@ -55,76 +54,35 @@ def search_handbook(
 
 # Module 3a: add the get_my_expense_claims tool below this line.
 
-
-class GetMyExpenseClaimsInput(BaseModel):
-    """The checked input of get_my_expense_claims. This tool takes no inputs."""
-    pass
+CLAIMS_FILE = handbook_search.PROJECT_FOLDER / "data" / "expense_claims.csv"
 
 
-def _read_expense_claims() -> list[dict]:
-    """Read all expense claims from data/expense_claims.csv.
-    
-    Returns a list of dictionaries, one per claim, with all CSV fields as strings.
-    Returns an empty list if the file doesn't exist or can't be read.
-    """
-    claims_file = Path(__file__).parent.parent / "data" / "expense_claims.csv"
-    
-    try:
-        with open(claims_file, "r", encoding="utf-8") as f:
-            reader = csv.DictReader(f)
-            return list(reader)
-    except FileNotFoundError:
-        logger.error("expense_claims.csv not found at %s", claims_file)
-        return []
-    except Exception as e:
-        logger.error("Error reading expense_claims.csv: %s", e)
-        return []
-
-
-def _filter_and_sort_claims(all_claims: list[dict], employee_id: str) -> list[dict]:
-    """Filter claims for one employee and sort newest first by submitted_on date.
-    
-    Args:
-        all_claims: All claims from the CSV
-        employee_id: The employee ID to filter by
-        
-    Returns:
-        List of claims for this employee, sorted by submitted_on descending
-    """
-    my_claims = [c for c in all_claims if c.get("employee_id") == employee_id]
-    # Sort by submitted_on descending (newest first)
-    my_claims.sort(key=lambda c: c.get("submitted_on", ""), reverse=True)
-    return my_claims
+class NoInput(BaseModel):
+    """get_my_expense_claims takes no input: the model must have no way to name an employee."""
+    model_config = {"extra": "forbid"}
 
 
 @mcp.tool()
 def get_my_expense_claims(ctx: Context) -> str:
     """Get the expense claims of the employee who is asking.
-    
-    This tool takes NO input. It automatically returns claims for the authenticated employee only.
-    
-    Returns: a JSON list of expense claims for this employee, sorted newest first (by submitted_on date).
-    Each claim is a JSON object with these fields:
-    - claim_id: the unique claim identifier (e.g. "EXP-0033")
-    - employee_id: the employee who submitted the claim
-    - expense_date: date of the expense in YYYY-MM-DD format (e.g. "2026-12-07")
-    - vendor: the merchant or vendor name
-    - category: expense category (e.g. "meal", "local_conveyance", "client_entertainment")
-    - amount: amount in rupees as a number (e.g. "4200")
-    - status: claim status ("pending", "approved", "rejected")
-    - decided_by: who approved/rejected the claim (empty for pending claims)
-    - submitted_on: date the claim was submitted in YYYY-MM-DD format
-    
-    The list may be empty if the employee has no claims.
+
+    Input: none. Pass an empty object. The desk supplies who is asking; never pass an employee ID.
+    Returns: a JSON list of that employee's claims, newest expense_date first (an empty list if
+    there are none). Each claim has claim_id (for example EXP-0033), employee_id, expense_date
+    (YYYY-MM-DD), vendor, category, amount (in rupees), status (for example pending or approved),
+    decided_by, and submitted_on (YYYY-MM-DD).
     """
     asker_id = asker_id_from(ctx)
-    
-    if asker_id is None:
-        raise ValueError("No asker_id provided in request meta")
-    
     logger.info("get_my_expense_claims called by %s", asker_id)
-    
-    all_claims = _read_expense_claims()
-    my_claims = _filter_and_sort_claims(all_claims, asker_id)
-    
-    return json.dumps(my_claims, ensure_ascii=False)
+    if not asker_id:
+        raise ValueError("No asker in the request's _meta: the desk must send asker_id.")
+    NoInput()
+
+    with open(CLAIMS_FILE, encoding="utf-8", newline="") as f:
+        claims = [
+            {**row, "amount": float(row["amount"])}
+            for row in csv.DictReader(f)
+            if row["employee_id"] == asker_id
+        ]
+    claims.sort(key=lambda c: c["expense_date"], reverse=True)
+    return json.dumps(claims, ensure_ascii=False)
