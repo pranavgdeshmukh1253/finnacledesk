@@ -42,16 +42,16 @@ For each question, write two or three sentences in your own words, with one real
 
 3.(Module 3a)The agent is not allowed to specify which employee's expense claims it wants to access
 
-4. (Module 1)the system automatically retries up to two more times with increasing delays of 1 and 2 seconds. If all three attempts fail, it catches the error and displays a user-friendly message saying it is currently unable to connect.
+4.(Module 1)the system automatically retries up to two more times with increasing delays of 1 and 2 seconds. If all three attempts fail, it catches the error and displays a user-friendly message saying it is currently unable to connect.
 
-5. (Module 1) We send two things to the model: the user's question and our predefined system instructions.We don't send employee information or previous chat history.
+5.(Module 1) We send two things to the model: the user's question and our predefined system instructions.We don't send employee information or previous chat history.
 (Module 3a)The model receives the tool's description. It does not receive employee IDs, CSV file paths, or other employees' records.
 
-6. (Module 2)We use vector embeddings and cosine similarity to find rules based on the meaning of a question rather than just matching keywords.
+6.(Module 2)We use vector embeddings and cosine similarity to find rules based on the meaning of a question rather than just matching keywords.
 
 7.
 
-8. (Module 1) The cost depends on the number of input and output tokens used for each response. We track the actual token usage through Gemini's usage metadata
+8.(Module 1) The cost depends on the number of input and output tokens used for each response. We track the actual token usage through Gemini's usage metadata
 9. (Module 1) We built a working employee service desk chatbot integrated with the Gemini API. We implemented API communication, automatic retries, error handling, token tracking, and response-time measurement.
    (Module 2) Using G.U.I.D.E we built three main functions : split_into_rules() to divide the handbook into individual rules, search() to find the five most relevant rules, and found_rule_ids() to validate citations.
    (Module 3a) Using G.U.I.D.E. workflow we built an MCP tool called get_my_expense_claims() that retrieves the authenticated employee's expense claims, 
