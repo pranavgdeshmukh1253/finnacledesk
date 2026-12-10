@@ -35,11 +35,16 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1. FinnacleDesk is a FinWorks employee service desk assistant and can manage HR, IT, and general workplace inquiries 
-2.
+1.(Module 1) We divided FinnacleDesk into three main layers: gemini_client.py handles communication with Gemini, handler.py manages the queries, and main.py manages user interaction.We separated them to keep each component focused on one responsibility, making the project easier to maintain and expand.
+
+2.(Module 2)We verify the citations provided by the AI using a function called found_rule_ids(). It only allows citations that the AI mentioned and that were actually found in the employee handbook.
 3.
-4. then it retries for two more tries on an exponential time basis like 1 sec then 2 sec and lastly 4 sec if still no response then it sends back a message that it is unable to connect 
-5. only the Questions asked by the user goes to the model and the model has already been set some boundaries so it will only answer to the related Questions of FinnacleDesk
-6.
-7. cost of each answer can vary , in the chat FinnacleDesk mentions how many tokens have been utilized with time it took for the response
-8. we built a working chatbot that will help for related Queries using Gemini API key 
+4. (Module 1)the system automatically retries up to two more times with increasing delays of 1 and 2 seconds. If all three attempts fail, it catches the error and displays a user-friendly message saying it is currently unable to connect.
+
+5. (Module 1) We send two things to the model: the user's question and our predefined system instructions.We don't send employee information or previous chat history.
+
+6. (Module 2)We use vector embeddings and cosine similarity to find rules based on the meaning of a question rather than just matching keywords.
+7.
+8. (Module 1) The cost depends on the number of input and output tokens used for each response. We track the actual token usage through Gemini's usage metadata
+9. (Module 1) We built a working employee service desk chatbot integrated with the Gemini API. We implemented API communication, automatic retries, error handling, token tracking, and response-time measurement.
+   (Module 2) Using G.U.I.D.E we built three main functions : split_into_rules() to divide the handbook into individual rules, search() to find the five most relevant rules, and found_rule_ids() to validate citations.
