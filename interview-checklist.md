@@ -37,74 +37,75 @@ For each question, write two or three sentences in your own words, with one real
 
 1. Walk me through your architecture. Why this many parts?
 
-(Module 1) =======> We divided FinnacleDesk into three main layers: gemini_client.py handles communication with Gemini, handler.py manages the queries, and main.py manages user interaction. We separated them to keep each component focused on one responsibility, making the project easier to maintain and expand.
+(Module 1) =======> We split FinnacleDesk into three parts: gemini_client.py talks to Gemini, handler.py handles the queries, and main.py manages the user interaction. This makes the code easier to manage and update.
 
-(Module 3a) =======> We separated the system into three layers: the tool function handles security and validation, helper functions handle reading and filtering expense data, and the context system provides the authenticated employee's identity.
+(Module 3a) =======> We split it into a tool, helper functions and a context system. The tool checks security, helpers read and filter expense data, and context provides the logged-in employee's identity.
 
-(Module 3b) =======> We divided the system into two main parts: guard.py checks whether a query involves another employee's data before it reaches the AI, while agent.py manages AI responses and tool calls. This keeps privacy and usage limits enforced through code rather than relying only on AI instructions.
+(Module 3b) =======> We use guard.py to block questions about other employees and agent.py to manage AI responses and tool calls. This keeps security checks separate from the AI.
 
 
 2. How do you know the AI's answer is right?
 
-(Module 2) =======> We verify the citations provided by the AI using a function called found_rule_ids(). It only allows citations that the AI mentioned and that were actually found in the employee handbook, preventing it from referencing rules that don't exist.
+(Module 2) =======> We use found_rule_ids() to check that the rules cited by the AI actually exist in the handbook. This stops it from giving fake rule references.
 
 
 3. What is the agent not allowed to do, and how is that enforced?
 
-(Module 3a) =======> The agent cannot specify which employee's expense claims it wants to access. The employee identity comes from trusted authentication metadata, not from the AI's input.
+(Module 3a) =======> The agent cannot choose whose expense claims to view. It gets the employee's ID directly from the authenticated system.
 
-(Module 3b) =======> The agent cannot process requests involving another employee's data, and it cannot make more than four AI calls for a single query. We enforce this through a guard that blocks restricted queries before reaching the model and LangGraph routing logic that stops execution after four calls.
+(Module 3b) =======> The agent cannot access other employees' data or make more than four AI calls per query. guard.py blocks restricted questions, while LangGraph enforces the call limit.
 
-(Module 4) =======> The AI can read and extract information from receipts, but it cannot make the final approval decision. Python-based rules handle the decision, and doubtful claims are forwarded to the manager for review.
+(Module 4) =======> The AI can read receipts but cannot approve or reject claims. Python checks the rules, and doubtful claims go to the manager.
 
-(Module 5) =======> The AI cannot approve or reject claims; only the manager can. We use secure approval links and database checks to ensure decisions cannot be changed or recorded twice.
+(Module 5) =======> The AI cannot approve or reject claims; only the manager can. Secure approval links and database checks make sure links cannot be changed and decisions are recorded only once.
 
 
 4. What happens when the model's API fails or limits you?
 
-(Module 1) =======> The system automatically retries up to two more times with increasing delays of 1 and 2 seconds. If all three attempts fail, it catches the error and displays a user-friendly message saying it is currently unable to connect.
+(Module 1) =======> If the API fails, we retry twice with delays of 1 and 2 seconds. If it still fails, the user gets a message saying we're unable to connect.
 
 
 5. What data goes to the model, and should it?
 
-(Module 1) =======> We send two things to the model: the user's question and our predefined system instructions, which define FinnacleDesk's role and boundaries. We don't send previous chat history or additional employee information in this module.
+(Module 1) =======> We send the user's question and our system instructions, which tell Gemini how FinnacleDesk should respond. We don't send previous chat history or extra employee information.
 
-(Module 3a) =======> The model receives the tool's description so it knows when and how to use it. It does not receive employee IDs, CSV file paths, or other employees' records. The employee's identity comes separately from trusted system metadata.
+(Module 3a) =======> The model gets the tool's description so it knows how to use it, but employee IDs and other employees' records stay outside its reach. The employee ID comes from the system, not the user's message.
 
 
 6. Which data structure or algorithm does your system rely on, and why?
 
-(Module 2) =======> We use vector embeddings and cosine similarity to find rules based on the meaning of a question rather than just matching keywords.
+(Module 2) =======> We use vector embeddings and cosine similarity to find handbook rules based on the meaning of a question, not just keywords.
 
-(Module 3b) =======> We use LangGraph's StateGraph, which manages the conversation through states, nodes, and routing edges. It helps control the flow between the AI and MCP tools and enforce the four-call limit.
+(Module 3b) =======> We use langgraph's stategraph to manage the flow between the AI and tools. It also helps us track AI calls and stop after four calls.
 
-(Module 4) =======> We use a set of vendor and date combinations to identify duplicate claims efficiently. We also use date comparisons to check whether a claim falls within the 30-day submission limit.
+(Module 4) =======> We use a set of vendor and date combinations to find duplicate claims and date comparisons to check the 30-day submission limit.
 
-(Module 5) =======> We use HMAC-SHA256 to secure approval links and hmac.compare_digest() to check their signatures safely. A database check ensures only the first decision is recorded.
+(Module 5) =======> We use hmac-SHA256 to secure approval links and hmac.compare_digest() to check signatures safely. A database check makes sure only the first decision is recorded.
+
 
 7. What does one answer cost, and how slow is it?
 
-(Module 1) =======> The cost depends on the number of input and output tokens used for each response. We track actual token usage through Gemini's usage metadata, along with the time taken to generate the response.
+(Module 1) =======> The cost depends on how many input and output tokens are used. We track token usage and response time after each Gemini call.
 
-(Module 2) =======> The system first searches the handbook for the five most relevant rules before generating an answer. This adds a little search time, and the cost depends on the embedding and Gemini API usage.
+(Module 2) =======> The system first searches for the five most relevant handbook rules. This adds some search time, and the cost depends on embedding and gemini usage.
 
-(Module 3a) =======> The AI calls the expense tool, but Python does the actual work of reading and filtering the records. This avoids using AI for simple data processing, although fetching the records adds a little time.
+(Module 3a) =======> The AI calls the expense tool, but Python reads and filters the records. This avoids using AI for simple tasks, though fetching the data takes some time.
 
-(Module 3b) =======> The agent may need two or three AI calls to complete a query involving tools, which increases the overall cost and response time. We have enforced a maximum limit of four calls.
+(Module 3b) =======> The agent may need two or three AI calls to answer a query involving tools. This increases cost and time, so we set a limit of four calls.
 
-(Module 4) ========> Gemini is used to read the receipt, while Python handles the actual decision-making, helping avoid unnecessary AI calls. The response time and API usage costs can be monitored through LangSmith.
+(Module 4) =======> Gemini reads the receipt, while Python handles the decision. This avoids unnecessary AI calls. We can track the cost and response time through LangSmith.
 
 
 8. What did you build, and how did you work?
 
-(Module 1) =======> We built a working employee service desk chatbot integrated with the Gemini API. We implemented API communication, automatic retries, error handling, token tracking, and response-time measurement.
+(Module 1) =======> We built a working employee help desk chatbot using the Gemini API, with error handling, retries and token tracking.
 
-(Module 2) =======> Using the G.U.I.D.E. workflow, we built three main functions: split_into_rules() to divide the handbook into individual rules, search() to find the five most relevant rules, and found_rule_ids() to validate citations.
+(Module 2) =======> We built three functions: split_into_rules() to divide the handbook into rules, search() to find relevant rules, and found_rule_ids() to check citations.
 
-(Module 3a) =======> We built an MCP tool called get_my_expense_claims() that retrieves the authenticated employee's expense claims, filters out other employees' records, and sorts the results.
+(Module 3a) =======> We built get_my_expense_claims() to fetch an employee's expense claims, filter out other employees' data and sort the results.
 
-(Module 3b) =======> We built a security guard and an AI agent that work together to handle employee queries and interact with MCP tools safely.
+(Module 3b) =======> We built guard.py and agent.py to safely handle employee queries and connect the AI with MCP tools.
 
-(Module 4) ========> We implemented decide_claim() in claim_rules.py to validate meal limits, submission deadlines, and duplicate claims. We used Kiro to assist with development and tested the implementation to verify that the rules worked correctly.
+(Module 4) =======> We implemented decide_claim() in claim_rules.py to check meal limits, deadlines and duplicate claims. We used Kiro for help and tested the code.
 
-(Module 5) =======> We built four functions in links.py to create, verify, and secure approval links and record manager decisions. We followed the G.U.I.D.E. workflow to understand requirements, plan, implement, and test the code.
+(Module 5) =======> We built four functions in links.py to create, verify and secure approval links and record manager decisions. We followed the G.U.I.D.E. steps to plan, write and test the code.
