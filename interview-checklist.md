@@ -57,6 +57,8 @@ For each question, write two or three sentences in your own words, with one real
 
 (Module 4) =======> The AI can read and extract information from receipts, but it cannot make the final approval decision. Python-based rules handle the decision, and doubtful claims are forwarded to the manager for review.
 
+(Module 5) =======> The AI cannot approve or reject claims; only the manager can. We use secure approval links and database checks to ensure decisions cannot be changed or recorded twice.
+
 
 4. What happens when the model's API fails or limits you?
 
@@ -78,6 +80,7 @@ For each question, write two or three sentences in your own words, with one real
 
 (Module 4) =======> We use a set of vendor and date combinations to identify duplicate claims efficiently. We also use date comparisons to check whether a claim falls within the 30-day submission limit.
 
+(Module 5) =======> We use HMAC-SHA256 to secure approval links and hmac.compare_digest() to check their signatures safely. A database check ensures only the first decision is recorded.
 
 7. What does one answer cost, and how slow is it?
 
@@ -102,4 +105,6 @@ For each question, write two or three sentences in your own words, with one real
 
 (Module 3b) =======> We built a security guard and an AI agent that work together to handle employee queries and interact with MCP tools safely.
 
-(Module 4) ========> I implemented decide_claim() in claim_rules.py to validate meal limits, submission deadlines, and duplicate claims. I used Kiro to assist with development and tested the implementation to verify that the rules worked correctly.
+(Module 4) ========> We implemented decide_claim() in claim_rules.py to validate meal limits, submission deadlines, and duplicate claims. We used Kiro to assist with development and tested the implementation to verify that the rules worked correctly.
+
+(Module 5) =======> We built four functions in links.py to create, verify, and secure approval links and record manager decisions. We followed the G.U.I.D.E. workflow to understand requirements, plan, implement, and test the code.
